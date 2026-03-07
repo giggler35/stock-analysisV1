@@ -1,0 +1,19 @@
+# ── Web app ──────────────────────────────────────────────────────────────────
+streamlit>=1.35.0
+
+# ── Data ─────────────────────────────────────────────────────────────────────
+yfinance>=0.2.40
+pandas>=2.0
+numpy>=1.26
+
+# ── Visualisation ────────────────────────────────────────────────────────────
+plotly>=5.20
+seaborn>=0.13
+matplotlib>=3.8
+
+# ── Spreadsheet export ───────────────────────────────────────────────────────
+openpyxl>=3.1
+
+# ── Notebook (optional — only needed for Stock_Analysis_Notebook.ipynb) ──────
+jupyter>=1.0
+ipykernel>=6.0

@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  # ── 1. Lint & syntax check ──────────────────────────────────────────
+  lint:
+    name: Lint (Ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Run ruff
+        run: ruff check . --select E,W,F --ignore E501,W503
+
+  # ── 2. Import & smoke test ──────────────────────────────────────────
+  test:
+    name: Import & Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Verify core imports
+        run: |
+          python - <<'EOF'
+          import warnings; warnings.filterwarnings("ignore")
+          from stock_analysis.data         import fetch_multiple, get_close_matrix
+          from stock_analysis.technical    import TechnicalIndicators, TechnicalMatrix
+          from stock_analysis.fundamental  import FundamentalMatrix, DCFModel
+          from stock_analysis.portfolio    import PortfolioMetrics, MonteCarlo
+          from stock_analysis.scoring      import ScoringEngine
+          from stock_analysis.screening    import Screener
+          from stock_analysis.backtesting  import Backtest
+          from stock_analysis.visualization import ChartBuilder
+          from stock_analysis.prediction   import PricePrediction, SentimentEngine
+          print("✅ All imports OK")
+          EOF
+
+      - name: Smoke-test prediction engine
+        run: |
+          python - <<'EOF'
+          import warnings; warnings.filterwarnings("ignore")
+          import pandas as pd, numpy as np
+          np.random.seed(0)
+          n   = 150
+          idx = pd.bdate_range("2024-01-01", periods=n)
+          c   = 150 + np.cumsum(np.random.randn(n))
+          df  = pd.DataFrame(
+              {"Open": c*.999, "High": c*1.01, "Low": c*.99, "Close": c,
+               "Volume": np.random.randint(1_000_000, 5_000_000, n).astype(float)},
+              index=idx,
+          )
+          from stock_analysis.prediction import PricePrediction, SentimentEngine
+          res = PricePrediction(df, horizon=10).run(sentiment_weight=0.20)
+          assert len(res["ensemble"]) == 10, "Ensemble must have 10 predictions"
+          assert all(abs(p / res["last_price"] - 1) < 0.15 for p in res["ensemble"]), \
+              "All predictions should be within ±15% of last price"
+          sent = SentimentEngine(df).score()
+          assert -1.0 <= sent["composite"] <= 1.0, "Composite score out of range"
+          print("✅ Prediction smoke test passed")
+          EOF
+
+  # ── 3. GitHub Pages deploy check ───────────────────────────────────
+  pages-check:
+    name: Validate docs/index.html
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check docs/index.html exists
+        run: |
+          test -f docs/index.html && echo "✅ docs/index.html found" \
+          || (echo "❌ docs/index.html missing" && exit 1)
+
+      - name: Basic HTML sanity check
+        run: |
+          python - <<'EOF'
+          from html.parser import HTMLParser
+          class Checker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.errors = []
+          with open("docs/index.html") as f:
+              content = f.read()
+          assert "<!DOCTYPE html>" in content,   "Missing DOCTYPE"
+          assert "<title>" in content,           "Missing <title>"
+          assert "viewport" in content,          "Missing viewport meta"
+          assert "streamlit" in content.lower(), "Should mention Streamlit"
+          print(f"✅ docs/index.html valid ({len(content):,} chars)")
+          EOF

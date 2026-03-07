@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Analysis Tool — AI-Powered Market Intelligence</title>
+  <meta name="description" content="A full-featured, interactive stock analysis web app with ML price prediction, sentiment engine, technical indicators, DCF valuation, portfolio risk metrics, backtesting, and more." />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Stock Analysis Tool" />
+  <meta property="og:description" content="AI-powered stock analysis with 10-day price prediction, sentiment engine, 43 technical indicators, DCF valuation, and Monte Carlo simulation." />
+  <meta property="og:type" content="website" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:        #0e1117;
+      --surface:   #1e1e2e;
+      --surface2:  #252540;
+      --border:    #2a2a4a;
+      --cyan:      #00d4ff;
+      --purple:    #7b2ff7;
+      --green:     #26a69a;
+      --red:       #ef5350;
+      --gold:      #FFD700;
+      --orange:    #FF8C00;
+      --text:      #e0e0e0;
+      --muted:     #888;
+      --grad:      linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── Utility ── */
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+    .grad-text {
+      background: var(--grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      background: var(--surface2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--cyan);
+    }
+    pre {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: #cdd6f4;
+    }
+    pre .comment { color: var(--muted); }
+    pre .cmd     { color: var(--green); }
+    pre .flag    { color: var(--gold); }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(14,17,23,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 60px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .nav-logo { font-weight: 700; font-size: 1.1rem; }
+    .nav-logo span { color: var(--cyan); }
+    .nav-links { display: flex; gap: 28px; }
+    .nav-links a { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-cta {
+      background: var(--grad);
+      color: #fff !important;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .nav-cta:hover { opacity: 0.9; text-decoration: none !important; }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 100px 0 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse 900px 500px at 50% -100px, rgba(0,212,255,0.10) 0%, transparent 70%),
+        radial-gradient(ellipse 600px 400px at 80% 60%,  rgba(123,47,247,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(0,212,255,0.08);
+      border: 1px solid rgba(0,212,255,0.25);
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 0.82rem; color: var(--cyan); font-weight: 500;
+      margin-bottom: 28px;
+    }
+    .hero-badge span { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      font-weight: 800; line-height: 1.18;
+      margin-bottom: 20px;
+    }
+    .hero p.sub {
+      font-size: 1.15rem; color: var(--muted);
+      max-width: 640px; margin: 0 auto 40px;
+    }
+    .hero-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn-primary {
+      background: var(--grad);
+      color: #fff; font-weight: 600;
+      padding: 14px 28px; border-radius: 10px;
+      font-size: 1rem; display: inline-flex; align-items: center; gap: 8px;
+      transition: opacity .2s, transform .2s;
+    }
+    .btn-primary:hover { opacity: .88; transform: translateY(-2px); text-decoration: none; }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text); font-weight: 600;
+      border: 1px solid var(--border);
+      padding: 14px 28px; border-radius: 10px;
+      font-size: 1rem; display: inline-flex; align-items: center; gap: 8px;
+      transition: border-color .2s, transform .2s;
+    }
+    .btn-secondary:hover { border-color: var(--cyan); transform: translateY(-2px); text-decoration: none; }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      overflow: hidden;
+      margin: 60px 0;
+    }
+    .stat {
+      padding: 24px 16px;
+      text-align: center;
+      background: var(--surface);
+    }
+    .stat:not(:last-child) { border-right: 1px solid var(--border); }
+    .stat-value { font-size: 2rem; font-weight: 800; }
+    .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── Section headers ── */
+    .section { padding: 72px 0; }
+    .section-label {
+      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--cyan);
+      margin-bottom: 12px;
+    }
+    .section h2 {
+      font-size: clamp(1.6rem, 3vw, 2.4rem);
+      font-weight: 800; margin-bottom: 14px;
+    }
+    .section .sub { color: var(--muted); max-width: 600px; margin-bottom: 48px; }
+
+    /* ── Feature tabs grid ── */
+    .tabs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .tab-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      transition: border-color .25s, transform .25s, box-shadow .25s;
+    }
+    .tab-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,212,255,0.08);
+    }
+    .tab-icon { font-size: 1.8rem; margin-bottom: 12px; }
+    .tab-card h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    .tab-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.6; }
+    .tab-card ul { list-style: none; margin-top: 10px; }
+    .tab-card ul li {
+      font-size: 0.84rem; color: var(--muted);
+      padding: 3px 0;
+      padding-left: 16px; position: relative;
+    }
+    .tab-card ul li::before { content: '›'; position: absolute; left: 0; color: var(--cyan); }
+
+    /* ── Sentiment section ── */
+    .sentiment-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 32px;
+    }
+    .signal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .signal-card h4 { font-size: 0.92rem; font-weight: 600; margin-bottom: 6px; }
+    .signal-card p  { font-size: 0.82rem; color: var(--muted); }
+
+    /* ── Prediction model cards ── */
+    .model-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 32px;
+    }
+    .model-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .model-card .pill {
+      display: inline-block;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+      padding: 3px 10px; border-radius: 20px; margin-bottom: 10px;
+    }
+    .pill-blue  { background: rgba(0,212,255,.15); color: var(--cyan); }
+    .pill-purple{ background: rgba(123,47,247,.15); color: #b39ddb; }
+    .pill-green { background: rgba(38,166,154,.15); color: var(--green); }
+    .pill-gold  { background: rgba(255,215,0,.15);  color: var(--gold); }
+    .pill-orange{ background: rgba(255,140,0,.15);  color: var(--orange); }
+
+    .model-card h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+    .model-card p  { font-size: 0.82rem; color: var(--muted); }
+    .model-weight  {
+      margin-top: 12px;
+      font-size: 0.78rem; font-weight: 600;
+      color: var(--muted);
+    }
+    .model-weight span { color: var(--text); }
+
+    /* ── Deploy steps ── */
+    .steps { display: flex; flex-direction: column; gap: 16px; margin-top: 32px; }
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: flex; gap: 18px; align-items: flex-start;
+    }
+    .step-num {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: var(--grad);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 0.9rem; flex-shrink: 0;
+    }
+    .step-body h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
+    .step-body p  { font-size: 0.84rem; color: var(--muted); }
+
+    /* ── Indicator badges ── */
+    .badge-cloud {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px;
+    }
+    .badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+    }
+    .badge.new {
+      border-color: rgba(0,212,255,0.4);
+      color: var(--cyan);
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      text-align: center;
+    }
+    footer p { font-size: 0.85rem; color: var(--muted); }
+    footer a { color: var(--cyan); }
+    .footer-links { display: flex; justify-content: center; gap: 24px; margin-bottom: 16px; }
+    .footer-links a { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+    .footer-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+      .stat:nth-child(2) { border-right: none; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Nav ─────────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">📈 <span>Stock</span>Analysis</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#prediction">Prediction</a>
+    <a href="#indicators">Indicators</a>
+    <a href="#deploy">Deploy</a>
+    <a href="https://github.com/giggler35/stock-analysisV1" class="nav-cta">⭐ GitHub</a>
+  </div>
+</nav>
+
+<!-- ── Hero ─────────────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge"><span></span> Open-source · Free to deploy · No API keys</div>
+    <h1>
+      AI-Powered<br/>
+      <span class="grad-text">Stock Analysis Tool</span>
+    </h1>
+    <p class="sub">
+      Full-featured market intelligence platform — technical indicators, ML price prediction,
+      sentiment engine, DCF valuation, portfolio risk, backtesting &amp; screener.
+      Built with Python + Streamlit.
+    </p>
+    <div class="hero-btns">
+      <a href="https://giggler35-stock-analysisv1.streamlit.app" class="btn-primary">
+        🚀 Launch Live App
+      </a>
+      <a href="https://github.com/giggler35/stock-analysisV1" class="btn-secondary">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-value grad-text">43</div>
+        <div class="stat-label">Technical Indicators</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value grad-text">7</div>
+        <div class="stat-label">Analysis Tabs</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value grad-text">4</div>
+        <div class="stat-label">ML Prediction Models</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value grad-text">0</div>
+        <div class="stat-label">API Keys Required</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ─────────────────────────────────────────────────────── -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-label">What's inside</div>
+    <h2>Seven Powerful Analysis Tabs</h2>
+    <p class="sub">Everything you need to analyse stocks in one place — from raw price data to AI-driven price forecasts.</p>
+
+    <div class="tabs-grid">
+
+      <div class="tab-card">
+        <div class="tab-icon">📊</div>
+        <h3>Technical Analysis</h3>
+        <p>Interactive candlestick charts, multi-ticker comparison, and a full signal matrix across all indicators.</p>
+        <ul>
+          <li>Candlestick + Bollinger Bands + RSI + MACD</li>
+          <li>Ichimoku Cloud with colour-filled cloud</li>
+          <li>ADX trend strength gauge</li>
+          <li>Advanced metrics dashboard (10 live readings)</li>
+        </ul>
+      </div>
+
+      <div class="tab-card">
+        <div class="tab-icon">📋</div>
+        <h3>Fundamental Analysis</h3>
+        <p>Valuation, profitability, and growth metrics pulled live from Yahoo Finance, plus a built-in DCF model.</p>
+        <ul>
+          <li>P/E · P/B · EV/EBITDA · EV/Sales</li>
+          <li>ROE · Net Margin · EBITDA Margin</li>
+          <li>Revenue &amp; Earnings growth</li>
+          <li>DCF with configurable discount rate &amp; MoS</li>
+        </ul>
+      </div>
+
+      <div class="tab-card">
+        <div class="tab-icon">💼</div>
+        <h3>Portfolio &amp; Risk</h3>
+        <p>Comprehensive risk analytics including drawdown periods, correlation matrix, and Monte Carlo simulation.</p>
+        <ul>
+          <li>Sharpe · Sortino · Max Drawdown · VaR</li>
+          <li>Per-asset metrics &amp; correlation heatmap</li>
+          <li>Up to 2,000-path Monte Carlo</li>
+          <li>Stress-test with configurable shock</li>
+        </ul>
+      </div>
+
+      <div class="tab-card">
+        <div class="tab-icon">🏆</div>
+        <h3>Scoring &amp; Signals</h3>
+        <p>Composite BUY / HOLD / SELL signals with fully adjustable technical, fundamental, and risk weights.</p>
+        <ul>
+          <li>0–100 composite score per ticker</li>
+          <li>Colour-coded signal heatmap</li>
+          <li>Configurable weight sliders</li>
+        </ul>
+      </div>
+
+      <div class="tab-card">
+        <div class="tab-icon">⏱️</div>
+        <h3>Strategy Backtesting</h3>
+        <p>Test three built-in strategies on any ticker with a full equity curve, trade log, and performance summary.</p>
+        <ul>
+          <li>SMA Crossover · RSI Mean-Revert · MACD</li>
+          <li>Configurable SMA windows &amp; RSI thresholds</li>
+          <li>Side-by-side strategy comparison</li>
+        </ul>
+      </div>
+
+      <div class="tab-card">
+        <div class="tab-icon">🔍</div>
+        <h3>Stock Screener</h3>
+        <p>Filter your watchlist against custom or preset rules combining technical and fundamental criteria.</p>
+        <ul>
+          <li>Preset: Oversold Value · High Quality · Growth</li>
+          <li>Custom rule builder (up to 8 criteria)</li>
+          <li>AND / OR logic selector</li>
+        </ul>
+      </div>
+
+      <div class="tab-card" style="border-color: rgba(0,212,255,0.35); background: rgba(0,212,255,0.03);">
+        <div class="tab-icon">🔮</div>
+        <h3>Price Prediction <span style="font-size:0.7rem; color:var(--cyan); font-weight:600; margin-left:6px;">NEW</span></h3>
+        <p>10-day price forecast using three ML models blended with a market sentiment engine. Fully configurable sentiment weight.</p>
+        <ul>
+          <li>Ridge Regression · Random Forest · Holt-Winters</li>
+          <li>7-signal Sentiment Engine (news &amp; supply-chain proxy)</li>
+          <li>95% confidence band · scenario analysis</li>
+          <li>Feature importance · in-sample MAPE</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── Prediction ────────────────────────────────────────────────────── -->
+<section class="section" id="prediction" style="background: var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div class="section-label">ML Forecast Engine</div>
+    <h2>10-Day Price Prediction</h2>
+    <p class="sub">
+      Four models trained on 25+ engineered features — all implemented in pure NumPy so there are
+      zero extra dependencies. The sentiment weight is a live slider: drag it to 0% for pure ML or
+      up to 60% for sentiment-dominant forecasts.
+    </p>
+
+    <div class="model-row">
+      <div class="model-card">
+        <div class="pill pill-blue">RIDGE</div>
+        <h4>Ridge Regression</h4>
+        <p>Closed-form L2-regularised OLS on 25+ technical features. Fast, interpretable baseline.</p>
+        <div class="model-weight">ML sub-weight: <span>30%</span></div>
+      </div>
+      <div class="model-card">
+        <div class="pill pill-purple">RANDOM FOREST</div>
+        <h4>Random Forest</h4>
+        <p>Bootstrap-bagged decision trees built from scratch in NumPy. Provides OOB feature importance.</p>
+        <div class="model-weight">ML sub-weight: <span>45%</span></div>
+      </div>
+      <div class="model-card">
+        <div class="pill pill-green">HOLT-WINTERS</div>
+        <h4>Holt-Winters Smoothing</h4>
+        <p>Double exponential smoothing that adapts to linear price trends. Stable long-horizon forecasts.</p>
+        <div class="model-weight">ML sub-weight: <span>25%</span></div>
+      </div>
+      <div class="model-card" style="border-color:rgba(255,140,0,0.35);">
+        <div class="pill pill-orange">SENTIMENT</div>
+        <h4>Sentiment Engine</h4>
+        <p>7 market-behaviour signals that proxy news reactions &amp; supply-chain shocks — no external API needed.</p>
+        <div class="model-weight">Configurable: <span>0–60%</span></div>
+      </div>
+    </div>
+
+    <!-- Sentiment signals -->
+    <div style="margin-top: 40px;">
+      <h3 style="font-size:1.1rem; margin-bottom: 6px;">🧠 Sentiment Signals</h3>
+      <p style="color:var(--muted); font-size:0.88rem; margin-bottom:0;">Each signal scored −1 (bearish) → +1 (bullish). Composite drives a per-day return nudge that decays with a 3-day half-life.</p>
+    </div>
+    <div class="sentiment-grid">
+      <div class="signal-card">
+        <h4>📊 Abnormal Volume</h4>
+        <p>Volume z-score signed by price direction — the clearest fingerprint of news-driven activity.</p>
+      </div>
+      <div class="signal-card">
+        <h4>⚡ Price Gap Score</h4>
+        <p>Average signed overnight gap over 5 sessions — reflects off-hours news surprises.</p>
+      </div>
+      <div class="signal-card">
+        <h4>😤 RSI Emotion Spread</h4>
+        <p>Fast RSI(5) minus slow RSI(14) — detects short-term panic buying or capitulation.</p>
+      </div>
+      <div class="signal-card">
+        <h4>🌡️ Volatility Regime</h4>
+        <p>ATR spike ratio vs baseline — elevated fear from supply disruption or macro shock.</p>
+      </div>
+      <div class="signal-card">
+        <h4>🏭 Supply-Chain Pressure</h4>
+        <p>Candle body-to-range ratio — narrow bodies on wide ranges signal order-book thinning.</p>
+      </div>
+      <div class="signal-card">
+        <h4>🚀 Momentum Acceleration</h4>
+        <p>2nd derivative of log-price — positive = news catalyst, negative = trend exhaustion.</p>
+      </div>
+      <div class="signal-card">
+        <h4>🧭 OBV Divergence</h4>
+        <p>Smart-money OBV trend vs price trend — accumulation vs distribution signal.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Indicators ────────────────────────────────────────────────────── -->
+<section class="section" id="indicators">
+  <div class="container">
+    <div class="section-label">43 Indicators</div>
+    <h2>Complete Indicator Library</h2>
+    <p class="sub">Every indicator computed from raw OHLCV data using pure Python — no TA-Lib dependency needed.</p>
+
+    <div class="badge-cloud">
+      <!-- Standard -->
+      <span class="badge">SMA 20/50/200</span>
+      <span class="badge">EMA 12/26</span>
+      <span class="badge">VWAP</span>
+      <span class="badge">Parabolic SAR</span>
+      <span class="badge">RSI-14</span>
+      <span class="badge">MACD</span>
+      <span class="badge">Stochastic %K/%D</span>
+      <span class="badge">Rate of Change</span>
+      <span class="badge">Bollinger Bands</span>
+      <span class="badge">BB %B</span>
+      <span class="badge">BB Width</span>
+      <span class="badge">ATR-14</span>
+      <span class="badge">Keltner Channels</span>
+      <span class="badge">OBV</span>
+      <span class="badge">CMF</span>
+      <!-- Advanced (new) -->
+      <span class="badge new">Williams %R ✦</span>
+      <span class="badge new">CCI-20 ✦</span>
+      <span class="badge new">ADX + DI± ✦</span>
+      <span class="badge new">MFI-14 ✦</span>
+      <span class="badge new">Ichimoku Cloud ✦</span>
+      <span class="badge new">VWAP Deviation ✦</span>
+      <span class="badge new">TSI ✦</span>
+      <span class="badge new">Ultimate Oscillator ✦</span>
+    </div>
+    <p style="font-size:0.8rem; color:var(--muted); margin-top:12px;">✦ Advanced indicators added in latest release</p>
+  </div>
+</section>
+
+<!-- ── Deploy ─────────────────────────────────────────────────────────── -->
+<section class="section" id="deploy" style="background: var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div class="section-label">Get started</div>
+    <h2>Deploy in Under 2 Minutes</h2>
+    <p class="sub">One-click deploy to Streamlit Community Cloud — no server, no cost, no API keys required.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <h4>Fork or clone this repo to your GitHub account</h4>
+          <p>Everything you need is already configured — <code>requirements.txt</code>, <code>runtime.txt</code>, and <code>.streamlit/config.toml</code> for the dark theme.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <h4>Visit <a href="https://share.streamlit.io">share.streamlit.io</a> and sign in with GitHub</h4>
+          <p>Click <strong>New app</strong> → select your forked repo → set <code>Main file path</code> to <code>app.py</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <h4>Click Deploy — your app is live in ~90 seconds</h4>
+          <p>Share the <code>https://&lt;your-app&gt;.streamlit.app</code> URL. Data is fetched live from Yahoo Finance on every load.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local install -->
+    <div style="margin-top: 48px;">
+      <h3 style="font-size:1.1rem; margin-bottom: 16px;">Or run locally</h3>
+      <pre><span class="comment"># Clone the repo</span>
+<span class="cmd">git clone</span> https://github.com/giggler35/stock-analysisV1.git
+<span class="cmd">cd</span> stock-analysisV1
+
+<span class="comment"># Install dependencies</span>
+<span class="cmd">pip install</span> <span class="flag">-r</span> requirements.txt
+
+<span class="comment"># Launch the app  →  opens at http://localhost:8501</span>
+<span class="cmd">streamlit run</span> app.py</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ────────────────────────────────────────────────────────── -->
+<footer>
+  <div class="container">
+    <div class="footer-links">
+      <a href="https://github.com/giggler35/stock-analysisV1">GitHub</a>
+      <a href="https://github.com/giggler35/stock-analysisV1/issues">Issues</a>
+      <a href="https://github.com/giggler35/stock-analysisV1/blob/main/README.md">Docs</a>
+      <a href="https://share.streamlit.io">Deploy</a>
+    </div>
+    <p>
+      Built with ❤️ using <a href="https://streamlit.io">Streamlit</a> &amp;
+      <a href="https://github.com/ranaroussi/yfinance">yfinance</a> ·
+      MIT License ·
+      <strong style="color:var(--red);">⚠️ Not financial advice</strong>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>
